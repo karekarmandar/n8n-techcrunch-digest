@@ -1,0 +1,198 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2071e4fd-45b7-4923-aab5-3061150b141b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://techcrunch.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b3d5483c-b40e-42dd-aba4-d67910ad616f",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().slice(0, 10); // Top 10 articles\nconst lines = [\n  `# TechCrunch Digest (${new Date().toISOString().split('T')[0]})`,\n  ''\n];\n\nfor (const i of items) {\n  const t = i.json.title || 'Untitled';\n  const l = i.json.link || '#';\n  const p = i.json.pubDate ? new Date(i.json.pubDate).toDateString() : '';\n  const s = (i.json.contentSnippet || i.json.content || '').toString().slice(0, 250);\n  lines.push(`## ${t}`);\n  lines.push(`*${p}*`);\n  lines.push(`${s}…`);\n  lines.push(`[Read more](${l})`);\n  lines.push('');\n}\n\nreturn [{\n  json: {\n    title: `TechCrunch Digest - ${new Date().toISOString().split('T')[0]}`,\n    body: lines.join('\\n')\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "19961ecf-5b0e-4ada-bf94-06bb98b2d9b5",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "folderId": "1QtToxm2QhX17H_DQY9hUIkmfSaWHq0It",
+        "title": "={{$json[\"title\"]}}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "e1cdcb68-0dcb-4c88-86a0-0481d2fe42d1",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "QFKxg37IoMDpiVRv",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{$json[\"id\"]}}",
+        "simple": false,
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{$node[\"Code in JavaScript\"].json[\"body\"]}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        816,
+        0
+      ],
+      "id": "04b003ab-12c5-4002-9388-e49bd89926f2",
+      "name": "Update a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "QFKxg37IoMDpiVRv",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{$node[\"Create a document\"].json[\"id\"]}}",
+        "simple": false,
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "insert",
+              "text": "={{$node[\"Code in JavaScript\"].json[\"body\"]}}\n"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "f6075640-80ac-4e4f-98fb-e02f5133ad2b",
+      "name": "Update a document1",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "QFKxg37IoMDpiVRv",
+          "name": "Google Docs account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a document": {
+      "main": [
+        [
+          {
+            "node": "Update a document1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "25439796-7320-434f-8ea3-34e6b430d829",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6d731b7e33292bfeca0dd412d6b1e6c12ab26a72eebd4ab41c1c2831806391be"
+  },
+  "id": "ol3BPlM8wpCWRvv5",
+  "tags": []
+}
